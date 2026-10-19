@@ -1,0 +1,51 @@
+<!doctype html>
+<!-- Bannière Play Store 1024×500. Rendu : voir store/README.md. Paramètre : ?lang=fr|en -->
+<html><head><meta charset="utf-8">
+<style>
+  @font-face { font-family: "Atkinson Next"; src: url("../www/fonts/atkinson-next.woff2"); font-weight: 200 800; }
+  @font-face { font-family: "Young Serif"; src: url("../www/fonts/young-serif.woff2"); }
+  html, body { margin: 0; }
+  .banner {
+    position: relative; width: 1024px; height: 500px; overflow: hidden; box-sizing: border-box;
+    display: grid; grid-template-columns: 1fr 290px; column-gap: 24px; align-items: center; padding: 0 84px 0 112px;
+    background-color: #eef2f8;
+    background-image: linear-gradient(#dce4ef 1px, transparent 1px), linear-gradient(90deg, #dce4ef 1px, transparent 1px);
+    background-size: 25px 25px;
+    font-family: "Atkinson Next", sans-serif; color: #1c2130;
+  }
+  .banner::before { content: ""; position: absolute; top: 0; bottom: 0; left: 72px; width: 3px; background: #e3808c; }
+  h1 { margin: 0 0 18px; font: 400 128px/1 "Young Serif", serif; color: #2443b3; letter-spacing: -0.01em; }
+  p { margin: 0; font-size: 28px; font-weight: 600; color: #4a5266; line-height: 1.3; }
+  .grid {
+    width: 290px; aspect-ratio: 1; box-sizing: border-box; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+    background: #fdfeff; border: 13px solid #1c2130; border-radius: 34px; overflow: hidden;
+    box-shadow: 0 2px 0 rgb(28 33 48 / 0.06), 0 26px 50px -24px rgb(28 33 48 / 0.45);
+  }
+  .grid span {
+    display: grid; place-items: center; font-weight: 700; font-size: 62px; line-height: 1;
+    border-right: 5px solid #9fb2d3; border-bottom: 5px solid #9fb2d3;
+  }
+  .grid span:nth-child(3n) { border-right: 0; }
+  .grid span:nth-child(n+7) { border-bottom: 0; }
+  .grid .center { color: #2443b3; background: #dce5f7; }
+</style></head>
+<body>
+  <div class="banner">
+    <div>
+      <h1>Sudoku</h1>
+      <p id="tagline"></p>
+    </div>
+    <div class="grid">
+      <span>5</span><span>2</span><span>8</span>
+      <span>3</span><span class="center">1</span><span>4</span>
+      <span>6</span><span>7</span><span>9</span>
+    </div>
+  </div>
+  <script>
+    const en = new URLSearchParams(location.search).get('lang') === 'en';
+    document.documentElement.lang = en ? 'en' : 'fr';
+    document.getElementById('tagline').innerHTML = en
+      ? 'No ads, fully offline.<br>Six levels, up to impossible.'
+      : 'Sans pub, entièrement hors ligne.<br>Six niveaux, jusqu’à l’impossible.';
+  </script>
+</body></html>

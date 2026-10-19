@@ -7,14 +7,14 @@
     "serve": "python3 -m http.server 8080 --directory www",
     "icons": "bash tools/make-icons.sh",
     "sync": "cap sync android",
-    "apk": "cap sync android && cd android && ./gradlew assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../sudoku.apk"
+    "apk": "cap sync android && cd android && ./gradlew assembleRelease bundleRelease && cp app/build/outputs/apk/release/app-release.apk ../sudoku.apk && cp app/build/outputs/bundle/release/app-release.aab ../sudoku.aab"
   },
   "devDependencies": {
-    "@capacitor/cli": "7.6.9"
+    "@capacitor/cli": "8.5.3"
   },
   "dependencies": {
-    "@capacitor/android": "7.6.9",
-    "@capacitor/app": "7.1.2",
-    "@capacitor/core": "7.6.9"
+    "@capacitor/android": "8.5.3",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.5.3"
   }
 }

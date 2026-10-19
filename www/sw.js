@@ -1,5 +1,5 @@
 // Mise en cache pour jouer hors ligne. Changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'sudoku-v4';
+const VERSION = 'sudoku-v5';
 const ASSETS = [
   './',
   'index.html',

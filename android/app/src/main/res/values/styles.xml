@@ -13,10 +13,8 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
-        <!-- Barres système couleur papier, icônes foncées en thème clair -->
+        <!-- Couleur papier derrière les barres système ; l'app ajuste ensuite les icônes à son thème -->
         <item name="android:windowBackground">@color/sudoku_page</item>
-        <item name="android:statusBarColor">@color/sudoku_page</item>
-        <item name="android:navigationBarColor">@color/sudoku_page</item>
         <item name="android:windowLightStatusBar">@bool/sudoku_light_bars</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/sudoku_light_bars</item>
     </style>

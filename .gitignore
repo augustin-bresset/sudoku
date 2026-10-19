@@ -6,3 +6,11 @@ android/app/build/
 android/capacitor-cordova-android-plugins/build/
 android/.idea/
 *.log
+
+# Secrets de signature : ne jamais publier
+android/keystore.properties
+*.jks
+*.keystore
+# APK et AAB produits par la compilation (publiés via les Releases GitHub)
+*.apk
+*.aab

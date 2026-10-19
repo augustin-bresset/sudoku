@@ -2,7 +2,17 @@
 
 Sudoku hors ligne pour téléphone, façon cahier à petits carreaux : chiffres donnés imprimés à l'encre,
 vos chiffres en bleu (style imprimé ou manuscrit, au choix dans les Réglages), notes au crayon,
-erreurs au stylo rouge.
+erreurs au stylo rouge. Gratuit, sans publicité, sans compte, sans accès à internet.
+
+## Télécharger
+
+- **Android** (7.0 ou plus récent) : [télécharger sudoku.apk](https://github.com/augustin-bresset/sudoku/releases/latest/download/sudoku.apk),
+  puis ouvrez le fichier sur le téléphone.
+- **iPhone, ou sans installer d'APK** : [jouer en ligne](https://augustin-bresset.github.io/sudoku/), puis
+  Safari → Partager → « Sur l'écran d'accueil » (sur Android : Chrome → ⋮ → « Installer l'application »).
+  Après la première visite, le jeu fonctionne hors ligne.
+
+[Politique de confidentialité](https://augustin-bresset.github.io/sudoku/privacy.html) : aucune donnée n'est collectée.
 
 - **6 niveaux** : Facile, Moyen, Difficile, Expert, Diabolique, Impossible. Les grilles sont générées
   sur l'appareil, ont une solution unique, et leur niveau est vérifié par un solveur qui note les
@@ -33,44 +43,35 @@ www/                 l'application (HTML/CSS/JS, sans dépendance)
   js/i18n.js         textes de l'interface en français et en anglais
   js/worker.js       génération en arrière-plan (l'écran ne se fige pas)
   sw.js              cache hors ligne (version web installable)
-android/             projet Android généré par Capacitor
+  privacy.html       politique de confidentialité
+android/             projet Android (Capacitor 8, cible Android 16)
+store/               fiche Play Store : textes, captures, bannière, réponses aux questionnaires
 tools/make-icons.sh  régénère toutes les icônes depuis tools/icon.html
-sudoku.apk           l'application Android prête à installer
+.github/workflows/   publication automatique de la version web sur GitHub Pages
 ```
 
-## Installer sur Android
+## Installer l'APK sur Android
 
-1. Copiez `sudoku.apk` sur le téléphone (câble USB, Google Drive, e-mail à vous-même…).
-2. Ouvrez le fichier depuis le téléphone. Android demande d'autoriser l'installation
-   d'applications depuis cette source (Fichiers, Drive, Gmail…) : acceptez.
-3. L'icône Sudoku apparaît avec vos autres applications.
-
-Avec un câble USB et le débogage USB activé : `~/Android/Sdk/platform-tools/adb install -r sudoku.apk`.
-
-## Installer sur iPhone (ou Android sans APK)
-
-La version web s'installe comme une application et fonctionne hors ligne, mais elle doit être
-hébergée en HTTPS. Par exemple avec GitHub Pages : publiez le dossier `www/`, ouvrez l'adresse dans
-Safari, puis Partager → « Sur l'écran d'accueil ». Sur Android : Chrome → ⋮ → « Installer l'application ».
+1. Téléchargez `sudoku.apk` depuis le téléphone (lien ci-dessus).
+2. Ouvrez-le. Android demande d'autoriser l'installation depuis le navigateur ou l'app Fichiers : acceptez.
+3. Play Protect peut avertir que l'app ne vient pas du Play Store : « Plus de détails » → « Installer quand même ».
 
 ## Développer
 
 ```bash
 npm install
 npm run serve        # http://localhost:8080 dans le navigateur
-npm run apk          # recompile sudoku.apk (JAVA_HOME et ANDROID_HOME requis)
-```
-
-Pour recompiler l'APK sur cette machine :
-
-```bash
 export JAVA_HOME=~/Android/jdk-21 ANDROID_HOME=~/Android/Sdk
-npm run apk
+npm run apk          # produit sudoku.apk et sudoku.aab signés
 ```
 
-Après une modification des fichiers web, changez `VERSION` dans `www/sw.js` pour que la version
-web installée se mette à jour, et augmentez `versionCode` dans `android/app/build.gradle` pour
-pouvoir installer le nouvel APK par-dessus l'ancien.
+La signature utilise `android/keystore.properties`, un lien vers `~/Android/keystores/sudoku-release.properties`
+(hors git, voir `store/README.md`). Sans ce fichier, la version produite n'est pas signée.
+
+Pour une nouvelle version :
+1. changez `VERSION` dans `www/sw.js` (mise à jour de la version web installée) ;
+2. augmentez `versionCode` et `versionName` dans `android/app/build.gradle` ;
+3. `npm run apk`, puis publiez `sudoku.apk` dans une nouvelle Release GitHub.
 
 ## Licences des polices
 

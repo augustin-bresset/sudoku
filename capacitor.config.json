@@ -2,7 +2,10 @@
   "appId": "fr.smaug.sudoku",
   "appName": "Sudoku",
   "webDir": "www",
-  "android": {
-    "adjustMarginsForEdgeToEdge": "auto"
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover"
+    }
   }
 }

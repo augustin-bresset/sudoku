@@ -162,7 +162,8 @@
     const page = getComputedStyle(root).getPropertyValue('--page').trim();
     document.querySelector('meta[name="theme-color"]').setAttribute('content', page);
     const dark = settings.theme === 'dark' || (settings.theme === 'auto' && darkQuery.matches);
-    if (systemBars) systemBars.set({ color: page, light: !dark }).catch(() => {});
+    // Icônes claires sur fond sombre (DARK) ou foncées sur fond clair (LIGHT).
+    if (systemBars) systemBars.setStyle({ style: dark ? 'DARK' : 'LIGHT' }).catch(() => {});
   }
   darkQuery.addEventListener('change', applyTheme);
 

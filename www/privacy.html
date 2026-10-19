@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sudoku – Confidentialité / Privacy</title>
+  <meta name="description" content="Politique de confidentialité de l'application Sudoku : aucune donnée collectée.">
+  <style>
+    @font-face { font-family: "Atkinson Next"; src: url("fonts/atkinson-next.woff2") format("woff2"); font-weight: 200 800; }
+    @font-face { font-family: "Young Serif"; src: url("fonts/young-serif.woff2") format("woff2"); }
+    :root { --page: #eef2f8; --rule: #dce4ef; --paper: #fdfeff; --ink: #1c2130; --soft: #4a5266; --blue: #2443b3; color-scheme: light; }
+    @media (prefers-color-scheme: dark) {
+      :root { --page: #11151d; --rule: #1a2030; --paper: #171c27; --ink: #e4e8f0; --soft: #b3bacb; --blue: #93aaff; color-scheme: dark; }
+    }
+    body {
+      margin: 0; font: 17px/1.6 "Atkinson Next", system-ui, sans-serif; color: var(--ink); background: var(--page);
+      background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    main { max-width: 680px; margin: 0 auto; padding: 32px 16px 64px; }
+    article { background: var(--paper); border-radius: 16px; padding: 24px 22px; margin-bottom: 20px; }
+    h1 { font: 400 40px/1.1 "Young Serif", Georgia, serif; color: var(--blue); margin: 0 0 20px; }
+    h2 { font-size: 22px; margin: 0 0 4px; }
+    h3 { font-size: 17px; margin: 22px 0 4px; }
+    p, ul { margin: 0 0 10px; }
+    .date { color: var(--soft); font-size: 15px; margin-bottom: 14px; }
+    nav a, a { color: var(--blue); }
+    nav { margin-bottom: 20px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Sudoku</h1>
+  <nav><a href="#fr">Français</a> · <a href="#en" lang="en">English</a></nav>
+
+  <article id="fr">
+    <h2>Politique de confidentialité</h2>
+    <p class="date">Dernière mise à jour : 19 octobre 2026</p>
+    <p>Sudoku est un jeu gratuit, sans publicité et sans compte. <strong>Il ne collecte, ne transmet et ne vend aucune donnée personnelle.</strong></p>
+    <h3>Ce qui est enregistré</h3>
+    <p>Pour que vous retrouviez vos parties, l'application garde sur votre appareil, et uniquement sur celui-ci :</p>
+    <ul>
+      <li>la partie en cours ;</li>
+      <li>l'historique des parties terminées (niveau, grille, date, temps, erreurs, aide utilisée) et vos records ;</li>
+      <li>vos réglages (thème, langue, options de jeu).</li>
+    </ul>
+    <p>Ces informations ne quittent jamais l'appareil. Elles sont effacées si vous désinstallez l'application ou videz ses données.</p>
+    <h3>Ce qui n'existe pas</h3>
+    <p>Aucune publicité, aucune mesure d'audience, aucun traceur, aucun service tiers, aucun envoi vers un serveur. L'application fonctionne entièrement hors ligne.</p>
+    <h3>Autorisations</h3>
+    <p>La seule autorisation demandée est la vibration, pour signaler un chiffre faux. L'application n'a même pas l'autorisation d'accéder à internet.</p>
+    <h3>Contact</h3>
+    <p>Pour toute question : <a href="https://github.com/augustin-bresset/sudoku/issues">github.com/augustin-bresset/sudoku/issues</a>.</p>
+  </article>
+
+  <article id="en" lang="en">
+    <h2>Privacy policy</h2>
+    <p class="date">Last updated: October 19, 2026</p>
+    <p>Sudoku is a free game with no ads and no account. <strong>It does not collect, transmit or sell any personal data.</strong></p>
+    <h3>What is stored</h3>
+    <p>So you can pick up where you left off, the app keeps the following on your device, and only there:</p>
+    <ul>
+      <li>the game in progress;</li>
+      <li>the history of finished games (level, puzzle, date, time, mistakes, hint used) and your records;</li>
+      <li>your settings (theme, language, game options).</li>
+    </ul>
+    <p>This information never leaves the device. It is deleted if you uninstall the app or clear its data.</p>
+    <h3>What does not exist</h3>
+    <p>No ads, no analytics, no trackers, no third-party services, nothing sent to a server. The app works entirely offline.</p>
+    <h3>Permissions</h3>
+    <p>The only permission requested is vibration, used to signal a wrong digit. The app does not even have permission to access the internet.</p>
+    <h3>Contact</h3>
+    <p>For any question: <a href="https://github.com/augustin-bresset/sudoku/issues">github.com/augustin-bresset/sudoku/issues</a>.</p>
+  </article>
+</main>
+</body>
+</html>
