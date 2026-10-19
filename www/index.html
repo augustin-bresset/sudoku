@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sudoku</title>
+  <meta name="description" content="Sudoku hors ligne : cinq niveaux, notes au crayon, annulation et indices.">
+  <meta name="theme-color" content="#EEF2F8">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon-48.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Sudoku">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="preload" href="fonts/young-serif.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    try {
+      var s = JSON.parse(localStorage.getItem('sudoku.settings.v1') || '{}');
+      if (s.theme === 'light' || s.theme === 'dark') document.documentElement.dataset.theme = s.theme;
+      if (s.handDigits) document.documentElement.classList.add('hand-digits');
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+      <symbol id="i-erase" viewBox="0 0 24 24"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></symbol>
+      <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.17 6.81a1 1 0 0 0-3.98-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></symbol>
+      <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- Accueil -->
+  <main id="home" class="screen home">
+    <div class="home-top">
+      <button class="icon-btn" id="open-settings" data-i18n-aria="settings" aria-label="Réglages"><svg><use href="#i-gear"/></svg></button>
+    </div>
+    <h1 class="wordmark">Sudoku</h1>
+
+    <button class="resume" id="resume" hidden>
+      <span class="resume-title" data-i18n="resume">Reprendre la partie</span>
+      <span class="resume-meta"><span id="resume-level"></span><span id="resume-time" class="tnum"></span></span>
+    </button>
+
+    <section class="levels" aria-labelledby="levels-title">
+      <h2 id="levels-title" data-i18n="newGame">Nouvelle partie</h2>
+      <ul id="level-list" class="level-list"></ul>
+    </section>
+
+    <button class="home-link" id="open-history">
+      <span data-i18n="historyLink">Historique et records</span>
+      <span class="history-count" id="history-count"></span>
+    </button>
+
+    <p class="home-foot" id="home-foot" data-i18n="chooseLevel">Choisissez un niveau pour commencer.</p>
+  </main>
+
+  <!-- Historique -->
+  <main id="history" class="screen history" hidden>
+    <header class="bar">
+      <button class="icon-btn" id="history-back" data-i18n-aria="backToMenu" aria-label="Retour au menu"><svg><use href="#i-back"/></svg></button>
+      <div class="bar-title"><span class="level-name" data-i18n="history">Historique</span></div>
+      <div class="bar-actions"></div>
+    </header>
+
+    <section aria-labelledby="records-title">
+      <h2 id="records-title" data-i18n="byLevel">Par niveau</h2>
+      <table class="records-table">
+        <thead><tr>
+          <th scope="col" data-i18n="level">Niveau</th>
+          <th scope="col" data-i18n="won">Gagnées</th>
+          <th scope="col" data-i18n="record">Record</th>
+        </tr></thead>
+        <tbody id="records-body"></tbody>
+      </table>
+      <p class="records-note" data-i18n="recordsNote">Un record ne compte que sur une partie gagnée sans erreur et sans aide.</p>
+    </section>
+
+    <section aria-labelledby="past-title">
+      <h2 id="past-title" data-i18n="games">Parties</h2>
+      <fieldset class="segmented two">
+        <legend class="visually-hidden" data-i18n="show">Afficher</legend>
+        <label><input type="radio" name="history-filter" value="retry"><span><span data-i18n="toRetry">À retenter</span> (<b id="filter-retry-count">0</b>)</span></label>
+        <label><input type="radio" name="history-filter" value="all"><span data-i18n="all">Toutes</span></label>
+      </fieldset>
+      <ul id="past-list" class="past-list"></ul>
+      <p id="past-empty" class="past-empty" hidden></p>
+    </section>
+  </main>
+
+  <!-- Partie -->
+  <main id="game" class="screen game" hidden>
+    <header class="bar">
+      <button class="icon-btn" id="back" data-i18n-aria="backToMenu" aria-label="Retour au menu"><svg><use href="#i-back"/></svg></button>
+      <div class="bar-title">
+        <span id="level-name" class="level-name"></span>
+        <span id="timer" class="timer tnum">00:00</span>
+      </div>
+      <div class="bar-actions">
+        <button class="icon-btn" id="pause" aria-label="Mettre en pause"><svg><use href="#i-pause"/></svg></button>
+        <button class="icon-btn" id="more" data-i18n-aria="moreOptions" aria-label="Plus d'options"><svg><use href="#i-more"/></svg></button>
+      </div>
+    </header>
+
+    <div class="spacer spacer-top"></div>
+
+    <div class="status">
+      <span id="errors-stat"><span data-i18n="mistakes">Erreurs</span> <b id="errors" class="tnum">0</b></span>
+      <span><span data-i18n="hint">Aide</span> <b id="hints" class="tnum">0</b></span>
+    </div>
+
+    <div class="board-wrap" id="board-wrap">
+      <div id="board" class="board" data-i18n-aria="board" aria-label="Grille de sudoku"></div>
+      <div id="paused" class="paused" hidden>
+        <p data-i18n="paused">Partie en pause</p>
+        <button class="btn" id="resume-play" data-i18n="resumePlay">Reprendre</button>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="tools">
+        <button class="tool" id="undo"><svg><use href="#i-undo"/></svg><span data-i18n="undo">Annuler</span></button>
+        <button class="tool" id="erase"><svg><use href="#i-erase"/></svg><span data-i18n="erase">Effacer</span></button>
+        <button class="tool" id="notes" aria-pressed="false"><svg><use href="#i-pencil"/></svg><span data-i18n="notes">Notes</span></button>
+        <button class="tool" id="hint"><svg><use href="#i-bulb"/></svg><span data-i18n="hint">Aide</span></button>
+      </div>
+      <div class="pad" id="pad"></div>
+    </div>
+
+    <div class="spacer spacer-bottom"></div>
+  </main>
+
+  <!-- Réglages -->
+  <dialog id="settings" class="sheet">
+    <form method="dialog">
+      <h2 data-i18n="settings">Réglages</h2>
+      <label class="switch-row">
+        <span><b data-i18n="set.showErrors">Montrer les erreurs</b><small data-i18n="set.showErrors.help">Un chiffre faux s'écrit en rouge et compte comme une erreur.</small></span>
+        <input type="checkbox" role="switch" data-setting="showErrors">
+      </label>
+      <label class="switch-row">
+        <span><b data-i18n="set.errorLimit">Limite de 3 erreurs</b><small data-i18n="set.errorLimit.help">À la troisième erreur, la partie est perdue. Fonctionne avec « Montrer les erreurs ».</small></span>
+        <input type="checkbox" role="switch" data-setting="errorLimit">
+      </label>
+      <label class="switch-row">
+        <span><b data-i18n="set.highlightSame">Surligner les chiffres identiques</b><small data-i18n="set.highlightSame.help">Toucher un 5 fait ressortir tous les 5 et les notes de 5.</small></span>
+        <input type="checkbox" role="switch" data-setting="highlightSame">
+      </label>
+      <label class="switch-row">
+        <span><b data-i18n="set.autoNotes">Retirer les notes automatiquement</b><small data-i18n="set.autoNotes.help">Placer un chiffre l'efface des notes de sa ligne, sa colonne et son bloc.</small></span>
+        <input type="checkbox" role="switch" data-setting="autoNotes">
+      </label>
+      <label class="switch-row">
+        <span><b data-i18n="set.handDigits">Chiffres manuscrits</b><small data-i18n="set.handDigits.help">Vos chiffres s'écrivent à la main, comme au stylo.</small></span>
+        <input type="checkbox" role="switch" data-setting="handDigits">
+      </label>
+      <label class="switch-row">
+        <span><b data-i18n="set.showTimer">Afficher le chronomètre</b></span>
+        <input type="checkbox" role="switch" data-setting="showTimer">
+      </label>
+      <fieldset class="segmented">
+        <legend data-i18n="theme">Thème</legend>
+        <label><input type="radio" name="theme" value="auto"><span data-i18n="theme.auto">Automatique</span></label>
+        <label><input type="radio" name="theme" value="light"><span data-i18n="theme.light">Clair</span></label>
+        <label><input type="radio" name="theme" value="dark"><span data-i18n="theme.dark">Sombre</span></label>
+      </fieldset>
+      <fieldset class="segmented two">
+        <legend data-i18n="language">Langue</legend>
+        <label><input type="radio" name="lang" value="fr"><span lang="fr">Français</span></label>
+        <label><input type="radio" name="lang" value="en"><span lang="en">English</span></label>
+      </fieldset>
+      <button class="btn wide" value="close" data-i18n="close">Fermer</button>
+    </form>
+  </dialog>
+
+  <!-- Options de partie -->
+  <dialog id="more-sheet" class="sheet">
+    <form method="dialog" class="menu">
+      <button value="fill" data-i18n="menu.fill">Remplir toutes les notes</button>
+      <button value="clear" data-i18n="menu.clear">Effacer toutes les notes</button>
+      <button value="restart" data-i18n="menu.restart">Recommencer cette grille</button>
+      <button value="new" data-i18n="menu.new">Nouvelle grille, même niveau</button>
+      <button value="settings" data-i18n="settings">Réglages</button>
+      <button value="close" class="menu-cancel" data-i18n="cancel">Annuler</button>
+    </form>
+  </dialog>
+
+  <!-- Confirmation -->
+  <dialog id="confirm" class="card">
+    <form method="dialog">
+      <p id="confirm-text"></p>
+      <div class="actions">
+        <button class="btn ghost" value="no" data-i18n="cancel">Annuler</button>
+        <button class="btn" value="yes" id="confirm-yes">Confirmer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Défaite -->
+  <dialog id="lost" class="card">
+    <form method="dialog">
+      <h2 class="win-title lost-title" data-i18n="lost.title">Partie perdue</h2>
+      <p data-i18n="lost.text">Trois erreurs : cette grille est perdue. Elle vous attend dans « À retenter » pour une revanche.</p>
+      <div class="actions">
+        <button class="btn ghost" value="menu" data-i18n="menu">Menu</button>
+        <button class="btn" value="retry" autofocus data-i18n="lost.retry">Rejouer la grille</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Victoire -->
+  <dialog id="win" class="card win">
+    <form method="dialog">
+      <h2 class="win-title" data-i18n="win.title">Bravo !</h2>
+      <p id="win-text"></p>
+      <dl class="win-stats">
+        <div><dt data-i18n="time">Temps</dt><dd id="win-time" class="tnum"></dd></div>
+        <div><dt data-i18n="mistakes">Erreurs</dt><dd id="win-errors" class="tnum"></dd></div>
+        <div><dt data-i18n="hint">Aide</dt><dd id="win-hints" class="tnum"></dd></div>
+        <div><dt data-i18n="record">Record</dt><dd id="win-best" class="tnum"></dd></div>
+      </dl>
+      <p id="win-record" class="win-record" hidden></p>
+      <p id="win-note" class="win-note" hidden data-i18n="win.note">Partie avec erreur ou aide : elle ne compte pas pour les records.</p>
+      <div class="actions">
+        <button class="btn ghost" value="menu" data-i18n="menu">Menu</button>
+        <button class="btn" value="again" autofocus data-i18n="newPuzzle">Nouvelle grille</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="loading" class="loading" hidden>
+    <p><span data-i18n="loading">Préparation de la grille</span><span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/engine.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

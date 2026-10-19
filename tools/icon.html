@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- Gabarit de l'icône. Paramètres : ?size=1024&grid=0.6&bg=1 (bg=0 : fond transparent) -->
+<html><head><meta charset="utf-8">
+<style>
+  @font-face { font-family: "Atkinson Next"; src: url("../www/fonts/atkinson-next.woff2"); font-weight: 200 800; }
+  html, body { margin: 0; background: transparent; }
+  .icon { position: relative; width: var(--size); height: var(--size); display: grid; place-items: center; }
+  .icon.bg { background: #eef2f8; }
+  .grid {
+    --g: calc(var(--size) * var(--grid));
+    width: var(--g); aspect-ratio: 1;
+    display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+    background: #fdfeff; box-sizing: border-box;
+    border: calc(var(--g) * 0.05) solid #1c2130;
+    border-radius: calc(var(--g) * 0.12);
+    overflow: hidden;
+  }
+  .grid span {
+    display: grid; place-items: center; line-height: 1;
+    border-right: calc(var(--g) * 0.016) solid #9fb2d3;
+    border-bottom: calc(var(--g) * 0.016) solid #9fb2d3;
+    font-family: "Atkinson Next"; font-weight: 700; color: #1c2130;
+    font-size: calc(var(--g) * 0.215);
+  }
+  .grid span:nth-child(3n) { border-right: 0; }
+  .grid span:nth-child(n+7) { border-bottom: 0; }
+  .grid .center { color: #2443b3; background: #dce5f7; }
+</style></head>
+<body>
+  <div class="icon" id="icon">
+    <div class="grid">
+      <span>5</span><span>2</span><span>8</span>
+      <span>3</span><span class="center">1</span><span>4</span>
+      <span>6</span><span>7</span><span>9</span>
+    </div>
+  </div>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const el = document.getElementById('icon');
+    el.style.setProperty('--size', (q.get('size') || 1024) + 'px');
+    el.style.setProperty('--grid', q.get('grid') || 0.6);
+    if (q.get('bg') !== '0') el.classList.add('bg');
+  </script>
+</body></html>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mêmes teintes que la page web (www/css/style.css) -->
+    <color name="sudoku_page">#EEF2F8</color>
+    <bool name="sudoku_light_bars">true</bool>
+</resources>

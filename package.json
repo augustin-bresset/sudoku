@@ -1,0 +1,20 @@
+{
+  "name": "sudoku",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sudoku hors ligne : cinq niveaux, notes au crayon, annulation et indices.",
+  "scripts": {
+    "serve": "python3 -m http.server 8080 --directory www",
+    "icons": "bash tools/make-icons.sh",
+    "sync": "cap sync android",
+    "apk": "cap sync android && cd android && ./gradlew assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../sudoku.apk"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.6.9"
+  },
+  "dependencies": {
+    "@capacitor/android": "7.6.9",
+    "@capacitor/app": "7.1.2",
+    "@capacitor/core": "7.6.9"
+  }
+}
