@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Sudoku</title>
-  <meta name="description" content="Sudoku hors ligne : cinq niveaux, notes au crayon, annulation et indices.">
+  <meta name="description" content="Sudoku hors ligne : six niveaux, aides expliquées et sudokus lus en photo.">
   <meta name="theme-color" content="#EEF2F8">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/favicon-48.png" type="image/png">
@@ -34,6 +34,8 @@
       <symbol id="i-erase" viewBox="0 0 24 24"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></symbol>
       <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.17 6.81a1 1 0 0 0-3.98-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></symbol>
       <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></symbol>
+      <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
       <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
     </defs>
   </svg>
@@ -48,6 +50,11 @@
     <button class="resume" id="resume" hidden>
       <span class="resume-title" data-i18n="resume">Reprendre la partie</span>
       <span class="resume-meta"><span id="resume-level"></span><span id="resume-time" class="tnum"></span></span>
+    </button>
+
+    <button class="home-link photos-link" id="open-photos">
+      <svg><use href="#i-camera"/></svg><span data-i18n="photosLink">Sudokus en photo</span>
+      <span class="history-count" id="photos-count"></span>
     </button>
 
     <section class="levels" aria-labelledby="levels-title">
@@ -96,6 +103,53 @@
     </section>
   </main>
 
+  <!-- Photographed puzzles -->
+  <main id="photos" class="screen history photos" hidden>
+    <header class="bar">
+      <button class="icon-btn" id="photos-back" data-i18n-aria="backToMenu" aria-label="Retour au menu"><svg><use href="#i-back"/></svg></button>
+      <div class="bar-title"><span class="level-name" data-i18n="photosLink">Sudokus en photo</span></div>
+      <div class="bar-actions"></div>
+    </header>
+    <p class="photos-intro" data-i18n="photos.intro">Photographiez une grille de journal ou de cahier, vide ou déjà commencée. Elle est lue et gardée sur votre appareil.</p>
+    <div class="actions">
+      <label class="btn"><svg><use href="#i-camera"/></svg><span data-i18n="photos.take">Photographier</span>
+        <input type="file" id="photo-camera" class="visually-hidden" accept="image/*" capture="environment"></label>
+      <label class="btn ghost"><span data-i18n="photos.choose">Choisir une image</span>
+        <input type="file" id="photo-file" class="visually-hidden" accept="image/*"></label>
+    </div>
+    <section aria-labelledby="scans-title">
+      <h2 id="scans-title" data-i18n="photos.saved">Grilles enregistrées</h2>
+      <ul id="scan-list" class="past-list"></ul>
+      <p id="scan-empty" class="past-empty" data-i18n="photos.empty">Aucune grille pour l'instant.</p>
+    </section>
+  </main>
+
+  <!-- Checking what was read on the photo -->
+  <main id="review" class="screen game review" hidden>
+    <header class="bar">
+      <button class="icon-btn" id="review-back" data-i18n-aria="review.discard" aria-label="Abandonner cette photo"><svg><use href="#i-back"/></svg></button>
+      <div class="bar-title"><span class="level-name" data-i18n="review.title">Vérifier la grille</span></div>
+      <div class="bar-actions"></div>
+    </header>
+    <div class="review-top">
+      <div class="review-photo"><canvas id="review-photo" width="432" height="432" role="img" data-i18n-aria="review.photo" aria-label="Photo de la grille redressée"></canvas><i id="review-mark" hidden></i></div>
+      <p id="review-status" role="status" aria-live="polite"></p>
+    </div>
+    <div class="board-wrap"><div id="review-board" class="board" data-i18n-aria="board" aria-label="Grille de sudoku"></div></div>
+    <div class="controls">
+      <fieldset class="segmented two">
+        <legend class="visually-hidden" data-i18n="review.kind">Origine du chiffre</legend>
+        <label><input type="radio" name="review-kind" value="given" checked><span data-i18n="review.given">Imprimé</span></label>
+        <label><input type="radio" name="review-kind" value="written"><span data-i18n="review.written">Écrit à la main</span></label>
+      </fieldset>
+      <div class="pad" id="review-pad"></div>
+      <div class="actions">
+        <button class="btn ghost" id="review-erase" data-i18n="review.erase">Vider la case</button>
+        <button class="btn" id="review-save" data-i18n="review.save">Enregistrer</button>
+      </div>
+    </div>
+  </main>
+
   <!-- Partie -->
   <main id="game" class="screen game" hidden>
     <header class="bar">
@@ -135,7 +189,14 @@
       <div class="pad" id="pad"></div>
     </div>
 
+    <section id="hint-panel" class="hint-panel" hidden role="region" data-i18n-aria="hint.label" aria-label="Explication de l'indice" aria-live="polite">
+      <h2 id="hint-title"></h2>
+      <div id="hint-text"></div>
+      <button class="btn wide" id="hint-close" data-i18n="hint.ok">Compris</button>
+    </section>
+
     <div class="spacer spacer-bottom"></div>
+
   </main>
 
   <!-- Réglages -->
@@ -187,7 +248,7 @@
       <button value="fill" data-i18n="menu.fill">Remplir toutes les notes</button>
       <button value="clear" data-i18n="menu.clear">Effacer toutes les notes</button>
       <button value="restart" data-i18n="menu.restart">Recommencer cette grille</button>
-      <button value="new" data-i18n="menu.new">Nouvelle grille, même niveau</button>
+      <button value="new" id="menu-new" data-i18n="menu.new">Nouvelle grille, même niveau</button>
       <button value="settings" data-i18n="settings">Réglages</button>
       <button value="close" class="menu-cancel" data-i18n="cancel">Annuler</button>
     </form>
@@ -231,19 +292,20 @@
       <p id="win-note" class="win-note" hidden data-i18n="win.note">Partie avec erreur ou aide : elle ne compte pas pour les records.</p>
       <div class="actions">
         <button class="btn ghost" value="menu" data-i18n="menu">Menu</button>
-        <button class="btn" value="again" autofocus data-i18n="newPuzzle">Nouvelle grille</button>
+        <button class="btn" value="again" autofocus id="win-again" data-i18n="newPuzzle">Nouvelle grille</button>
       </div>
     </form>
   </dialog>
 
   <div id="loading" class="loading" hidden>
-    <p><span data-i18n="loading">Préparation de la grille</span><span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p>
+    <p><span id="loading-text" data-i18n="loading">Préparation de la grille</span><span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="js/engine.js"></script>
   <script src="js/i18n.js"></script>
+  <script src="js/photos.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

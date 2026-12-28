@@ -480,6 +480,30 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
   100% { opacity: 0; }
 }
 
+/* Indice : cases qui portent le raisonnement, et unité concernée */
+.cell.hint-area { background: var(--same); }
+.cell.hint-key { box-shadow: inset 0 0 0 2.5px var(--blue); }
+/* Digits already placed that the deduction relies on */
+.cell.hint-why { box-shadow: inset 0 0 0 2.5px var(--margin); }
+
+.hint-panel {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--lift);
+  animation: hint-rise 0.22s ease-out;
+}
+@keyframes hint-rise { from { translate: 0 16px; opacity: 0; } }
+.hint-panel h2 { flex: none; margin: 0 0 8px; font-family: var(--display); font-weight: 400; font-size: clamp(18px, 5.2vw, 21px); color: var(--blue); }
+#hint-text { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+.hint-panel p { margin: 0 0 10px; font-size: 16px; line-height: 1.45; }
+.hint-panel .btn { flex: none; margin-top: 2px; }
+.game.hinting .controls { display: none; }
+
 .paused {
   position: absolute;
   inset: 0;
@@ -545,6 +569,35 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
   padding: 6px 0 3px;
 }
 
+/* ---------- Photographed puzzles ---------- */
+
+.photos-link { justify-content: flex-start; align-items: center; margin: 0 0 26px; border-top: 1px solid var(--rule); }
+.photos-link svg { flex: none; width: 22px; height: 22px; color: var(--blue); }
+.photos-link .history-count { margin-left: auto; }
+.photos-intro { margin: 14px 0 16px; color: var(--ink-soft); }
+label.btn { position: relative; gap: 8px; cursor: pointer; text-align: center; line-height: 1.2; }
+label.btn svg { flex: none; width: 20px; height: 20px; }
+label.btn:focus-within { outline: 2px solid var(--blue); outline-offset: 2px; }
+.scan-thumb { flex: none; width: 58px; height: 58px; border-radius: 6px; object-fit: cover; box-shadow: 0 0 0 1px var(--rule); }
+.past .icon-btn { flex: none; margin-right: -8px; }
+.past .icon-btn svg { width: 20px; height: 20px; }
+
+.review { --board: min(
+    calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)),
+    calc(100dvh - 372px - var(--key-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom)),
+    536px
+  ); gap: 10px; }
+.review-top { display: flex; align-items: center; gap: 14px; }
+.review-photo { position: relative; flex: none; width: clamp(110px, 19dvh, 170px); aspect-ratio: 1; }
+.review-photo canvas { display: block; width: 100%; height: 100%; border-radius: 6px; box-shadow: 0 0 0 1px var(--rule); }
+.review-photo i { position: absolute; width: 11.11%; height: 11.11%; box-shadow: 0 0 0 2.5px var(--blue); border-radius: 2px; }
+#review-status { margin: 0; font-size: 15px; line-height: 1.4; }
+#review-status.bad { color: var(--red); }
+.review .segmented { margin: 0; }
+.review .board .cell.sel { background-color: var(--sel); }
+.review .board .cell.doubt { background-image: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--margin) 38%, transparent) 5px 7px); }
+.btn:disabled { opacity: 0.45; }
+
 /* Paysage et grands écrans : grille à gauche, commandes à droite */
 @media (orientation: landscape) and (min-aspect-ratio: 5/4) {
   .game {
@@ -560,10 +613,16 @@ svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; 
     column-gap: 24px;
   }
   .bar { grid-column: 1 / -1; }
+  .review { --board: min(calc(100dvh - 84px), calc(100vw - 420px), 720px); }
+  .review .pad { grid-template-columns: repeat(9, 1fr); gap: 4px; }
+  .review .key { height: 46px; aspect-ratio: auto; }
+  .review .controls { justify-content: flex-start; gap: 10px; }
+  .review-top { grid-column: 2; grid-row: 2; }
   .spacer { display: none; }
   .board-wrap { grid-column: 1; grid-row: 2 / 4; align-self: center; }
   .status { grid-column: 2; grid-row: 2; }
   .controls { grid-column: 2; grid-row: 3; justify-content: center; gap: 14px; }
+  .hint-panel { grid-column: 2; grid-row: 3; align-self: center; max-height: 100%; }
   .pad { grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .key { height: auto; aspect-ratio: 1.5; max-height: 80px; }
 }

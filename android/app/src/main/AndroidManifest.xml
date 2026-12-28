@@ -37,6 +37,13 @@
         </provider>
     </application>
 
+    <!-- Lets the app see that a camera app exists. The camera app takes the picture: no permission is needed. -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
     <!-- Permissions -->
 
     <!-- Petite vibration quand un chiffre est faux -->

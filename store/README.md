@@ -32,9 +32,16 @@ Un sudoku simple et soigné, comme sur un cahier à petits carreaux. Pas de publ
 Six niveaux
 • Facile et Moyen, pour se détendre
 • Difficile et Expert : alignements, paires, X-Wing, Y-Wing…
-• Diabolique : des grilles qui résistent même aux chaînes logiques
+• Diabolique : de longues chaînes logiques, sans jamais devoir deviner
 • Impossible : des variantes des grilles réputées les plus dures au monde
 Chaque grille est créée sur votre téléphone, n'a qu'une seule solution, et son niveau est vérifié par un solveur.
+
+Vos sudokus papier en photo
+• Photographiez une grille de journal, vide ou déjà commencée : les chiffres imprimés et manuscrits sont lus sur le téléphone
+• Vérifiez, enregistrez, continuez quand vous voulez
+
+Une aide qui explique
+• Chaque aide montre comment trouver le chiffre, avec les cases à regarder
 
 Jouer confortablement
 • Notes au crayon, remplissage automatique des notes, notes retirées toutes seules quand vous placez un chiffre
@@ -68,9 +75,16 @@ A simple, carefully made sudoku that looks like a squared school notebook. No ad
 Six levels
 • Easy and Medium, to unwind
 • Hard and Expert: pointing pairs, pairs, X-Wing, Y-Wing…
-• Fiendish: puzzles that resist even logic chains
+• Fiendish: long logic chains, but never any guessing
 • Impossible: variants of the world's hardest-rated puzzles
 Every puzzle is created on your phone, has exactly one solution, and its level is checked by a solver.
+
+Your paper puzzles, from a photo
+• Take a picture of a newspaper puzzle, empty or already started: printed and handwritten digits are read on the phone
+• Check, save, and carry on whenever you like
+
+Hints that explain
+• Every hint shows how to find the digit, with the cells to look at
 
 Comfortable to play
 • Pencil notes, automatic note filling, notes cleared for you when you place a digit
@@ -95,7 +109,7 @@ Free, no ads, no in-app purchases. Source code available on GitHub.
 - **Annonces** : l'application ne contient pas d'annonces.
 - **Accès à l'application** : aucune connexion ni fonctionnalité réservée.
 - **Sécurité des données** : l'application ne collecte ni ne partage aucune donnée. La partie, l'historique
-  et les réglages restent sur l'appareil, et l'app n'a pas la permission d'accéder à internet.
+  les réglages et les grilles photographiées restent sur l'appareil, et l'app n'a pas la permission d'accéder à internet.
 - **Classification du contenu (IARC)** : catégorie Jeu ; répondre non à toutes les questions (violence,
   sexualité, langage, drogues, jeux d'argent, interactions entre utilisateurs, partage de position,
   achats). Résultat attendu : PEGI 3 / Tout public.

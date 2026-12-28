@@ -1,5 +1,5 @@
 // Mise en cache pour jouer hors ligne. Changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'sudoku-v5';
+const VERSION = 'sudoku-v7';
 const ASSETS = [
   './',
   'index.html',
@@ -8,6 +8,10 @@ const ASSETS = [
   'js/i18n.js',
   'js/app.js',
   'js/worker.js',
+  'js/photos.js',
+  'js/scan-worker.js',
+  'js/vision.js',
+  'js/digits.js',
   'fonts/atkinson-next.woff2',
   'fonts/patrick-hand.woff2',
   'fonts/young-serif.woff2',

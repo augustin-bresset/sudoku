@@ -2,12 +2,13 @@
   "name": "sudoku",
   "version": "1.0.0",
   "private": true,
-  "description": "Sudoku hors ligne : cinq niveaux, notes au crayon, annulation et indices.",
+  "description": "Sudoku hors ligne : six niveaux, aides expliquées et sudokus lus en photo.",
   "scripts": {
     "serve": "python3 -m http.server 8080 --directory www",
     "icons": "bash tools/make-icons.sh",
     "sync": "cap sync android",
-    "apk": "cap sync android && cd android && ./gradlew assembleRelease bundleRelease && cp app/build/outputs/apk/release/app-release.apk ../sudoku.apk && cp app/build/outputs/bundle/release/app-release.aab ../sudoku.aab"
+    "apk": "cap sync android && cd android && ./gradlew assembleRelease bundleRelease && cp app/build/outputs/apk/release/app-release.apk ../sudoku.apk && cp app/build/outputs/bundle/release/app-release.aab ../sudoku.aab",
+    "test": "node --test tests/*.test.js"
   },
   "devDependencies": {
     "@capacitor/cli": "8.5.3"

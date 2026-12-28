@@ -10,7 +10,7 @@
 
   const KEYS = {
     game: 'sudoku.game.v1', settings: 'sudoku.settings.v1', stats: 'sudoku.stats.v1',
-    pool: 'sudoku.pool.v1', history: 'sudoku.history.v1',
+    pool: 'sudoku.pool.v2', history: 'sudoku.history.v1',
   };
   const MAX_ERRORS = 3;
   const MAX_HINTS = 1;
@@ -20,9 +20,12 @@
       try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
       catch { return fallback; }
     },
-    set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* stockage indisponible */ } },
+    // Returns false when nothing could be written (storage full or unavailable).
+    set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } },
     del(key) { try { localStorage.removeItem(key); } catch { /* idem */ } },
   };
+
+  store.del('sudoku.pool.v1'); // puzzles made in advance with the former, lopsided generator
 
   const settings = Object.assign(
     { showErrors: true, errorLimit: true, highlightSame: true, autoNotes: true, showTimer: true, handDigits: false, theme: 'auto' },
@@ -52,6 +55,7 @@
   let game = store.get(KEYS.game, null);
   if (game && (!game.solution || game.done)) game = null;
   let selected = -1;
+  let hintShown = null; // indice dont l'explication est affichée
   let notesMode = false;
   let paused = false;
   let screen = 'home';
@@ -76,12 +80,12 @@
   }
 
   let toastTimer = 0;
-  function toast(text) {
+  function toast(text, ms = 2200) {
     const el = $('#toast');
     el.textContent = text;
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    toastTimer = setTimeout(() => el.classList.remove('show'), ms);
   }
 
   function ask(text, confirmLabel) {
@@ -108,7 +112,8 @@
     let isRecord = false;
     if (result === 'won') {
       s.won++;
-      if (clean(game)) {
+      // A photographed puzzle has no known level: no speed record.
+      if (clean(game) && game.level !== 'photo') {
         isRecord = !s.record || game.elapsed < s.record;
         if (isRecord) s.record = game.elapsed;
       }
@@ -145,6 +150,7 @@
 
   function save() {
     lastSave = performance.now();
+    if (game && game.scan) photos.sync(game);
     if (game && !game.done) store.set(KEYS.game, game);
     else store.del(KEYS.game);
   }
@@ -269,8 +275,14 @@
     setTimeout(refillPool, 1000);
   }
 
-  function newGame(level, g) {
-    if (game && !game.done && game.history.length) { tick(); record('abandoned'); }
+  // A photographed puzzle keeps its progress in its own list: leaving it loses nothing.
+  const wouldLose = () => !!game && !game.done && game.history.length > 0 && !game.scan;
+
+  // `state`: progress of a photographed puzzle ({ scan, values, notes... }).
+  function newGame(level, g, state = {}) {
+    hideHintPanel();
+    if (game && !game.done && game.scan) { tick(); save(); }
+    if (wouldLose()) { tick(); record('abandoned'); }
     game = {
       level,
       puzzle: g.puzzle,
@@ -283,6 +295,7 @@
       elapsed: 0,
       history: [],
       done: false,
+      ...state,
     };
     selected = -1;
     notesMode = false;
@@ -387,21 +400,92 @@
     if (ok) hint();
   }
 
-  function hint() {
-    if (!game || game.done || paused || game.hints >= MAX_HINTS) return;
+  // Choisit la case de l'indice et prépare son explication.
+  function findHint() {
     const open = [];
     for (let k = 0; k < 81; k++) if (!isLocked(k) && game.values[k] !== game.solution[k]) open.push(k);
-    if (!open.length) return;
-    let i = selected;
-    if (i < 0 || !open.includes(i)) {
-      // Une case qui n'admet plus qu'un seul chiffre : l'indice reste pédagogique.
-      const correct = k => !game.values[k] || game.values[k] === game.solution[k];
-      const allCorrect = game.values.every((v, k) => correct(k));
-      const singles = allCorrect ? open.filter(k => !game.values[k] && E.countBits(candidates(k)) === 1) : [];
-      const wrong = open.filter(k => game.values[k]);
-      const pool = wrong.length ? wrong : singles.length ? singles : open;
-      i = pool[Math.floor(Math.random() * pool.length)];
+    if (!open.length) return null;
+    const isWrong = k => game.values[k] && game.values[k] !== game.solution[k];
+    const prefer = open.includes(selected) ? selected : -1;
+
+    // Erreurs invisibles (affichage des erreurs désactivé) : on corrige d'abord un chiffre faux.
+    const wrong = open.filter(isWrong);
+    if (wrong.length && !settings.showErrors) {
+      const cell = wrong.includes(prefer) ? prefer : wrong[0];
+      return { cell, digit: game.solution[cell], wrong: game.values[cell], kind: 'wrong' };
     }
+    // La déduction part des chiffres justes uniquement : un chiffre faux fausserait le raisonnement.
+    const values = game.values.map((v, k) => (isWrong(k) ? 0 : v));
+    const explained = E.explain(values, game.solution, prefer);
+    if (explained) return { ...explained, kind: 'logic', lastCell: isLastCell(values, explained) };
+    const pool = open.filter(k => !game.values[k] || isWrong(k));
+    const cell = prefer >= 0 ? prefer : pool[Math.floor(Math.random() * pool.length)];
+    return { cell, digit: game.solution[cell], kind: 'fallback' };
+  }
+
+  function isLastCell(values, h) {
+    return h.single.type === 'hidden' && !h.steps.length && E.UNITS[h.single.unit].filter(k => !values[k]).length === 1;
+  }
+
+  // Texte de l'explication et cases à surligner sur la grille.
+  function describeHint(h) {
+    const X = (window.I18N[lang()] || window.I18N.fr).explain;
+    const lines = [];
+    const keys = new Set(), area = new Set(), why = new Set(h.because || []);
+    if (h.kind === 'wrong') lines.push(X.wrong(h));
+    if (h.kind === 'fallback') lines.push(X.fallback);
+    if (h.kind === 'logic') {
+      if (h.notPreferred) lines.push(X.notPreferred);
+      for (const s of h.steps) {
+        lines.push(X.step(s));
+        s.cells.forEach(k => keys.add(k));
+      }
+      if (h.single.type === 'hidden') E.UNITS[h.single.unit].forEach(k => area.add(k));
+      if (h.lastCell) lines.push(X.lastCell(h));
+      else if (!h.steps.length) lines.push(h.single.type === 'hidden' ? X.hidden(h) : X.naked(h));
+      else lines.push(h.single.type === 'hidden' ? X.afterHidden(h) : X.afterNaked(h));
+      if (!h.lastCell && h.single.type === 'hidden' && why.size) lines[lines.length - 1] += ' ' + X.because(h, [...why].sort((a, b) => a - b));
+      if (h.lastCell) why.clear();
+    }
+    return { title: X.title(h), lines, keys, area, why };
+  }
+
+  function showHintPanel(h) {
+    hintShown = h;
+    const { title, lines, keys, area, why } = describeHint(h);
+    $('#hint-title').textContent = title;
+    const body = $('#hint-text');
+    body.innerHTML = '';
+    for (const line of lines) {
+      const p = document.createElement('p');
+      p.textContent = line;
+      body.appendChild(p);
+    }
+    for (let k = 0; k < 81; k++) {
+      cells[k].el.classList.toggle('hint-key', keys.has(k));
+      cells[k].el.classList.toggle('hint-why', why.has(k));
+      cells[k].el.classList.toggle('hint-area', area.has(k) && k !== h.cell);
+    }
+    $('#hint-panel').hidden = false;
+    $('#game').classList.add('hinting');
+    render();
+    $('#hint-close').focus({ preventScroll: true });
+  }
+
+  function hideHintPanel() {
+    if (!hintShown) return;
+    hintShown = null;
+    $('#hint-panel').hidden = true;
+    $('#game').classList.remove('hinting');
+    for (const c of cells) c.el.classList.remove('hint-key', 'hint-why', 'hint-area');
+    render();
+  }
+
+  function hint() {
+    if (!game || game.done || paused || game.hints >= MAX_HINTS) return;
+    const h = findHint();
+    if (!h) return;
+    const i = h.cell;
     const d = game.solution[i];
     const changes = [snapshot(i)];
     game.values[i] = d;
@@ -415,6 +499,7 @@
     flashCompleted(i);
     save();
     render();
+    showHintPanel(h);
     checkEnd();
   }
 
@@ -506,6 +591,7 @@
   }
 
   function win() {
+    hideHintPanel();
     tick();
     game.done = true;
     selected = -1;
@@ -520,14 +606,15 @@
     }
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     setTimeout(() => {
-      $('#win-text').textContent = t('win.text', { level: levelName(game.level), time: spokenTime(game.elapsed) });
+      $('#win-text').textContent = t(game.level === 'photo' ? 'win.photo' : 'win.text', { level: levelName(game.level), time: spokenTime(game.elapsed) });
       $('#win-time').textContent = formatTime(game.elapsed);
       $('#win-errors').textContent = game.errors;
       $('#win-hints').textContent = game.hints;
       $('#win-best').textContent = s.record ? formatTime(s.record) : '—';
       $('#win-record').hidden = !isRecord;
       $('#win-record').textContent = t(s.won > 1 ? 'win.newRecord' : 'win.firstRecord');
-      $('#win-note').hidden = clean(game);
+      $('#win-note').hidden = clean(game) || game.level === 'photo';
+      $('#win-again').textContent = t(game.level === 'photo' ? 'photosLink' : 'newPuzzle');
       $('#win').returnValue = '';
       $('#win').showModal();
     }, reduced ? 0 : 900);
@@ -556,9 +643,9 @@
       cl.toggle('hinted', !!game.hinted[i]);
       cl.toggle('wrong', !!wrong && settings.showErrors);
       cl.toggle('sel', i === selected);
-      cl.toggle('peer', selected >= 0 && i !== selected &&
+      cl.toggle('peer', !hintShown && selected >= 0 && i !== selected &&
         (E.ROW[i] === sr || E.COL[i] === sc || E.BOX[i] === sb));
-      cl.toggle('same', settings.highlightSame && !!sv && v === sv && i !== selected);
+      cl.toggle('same', !hintShown && settings.highlightSame && !!sv && v === sv && i !== selected);
 
       val.textContent = v || '';
       const n = v ? 0 : game.notes[i];
@@ -635,6 +722,7 @@
       : past.length ? t('home.games', past.length) : '';
     count.classList.toggle('due', retry > 0);
     $('#home-foot').hidden = past.length > 0;
+    photos.renderCount();
   }
 
   /* ---------- Historique ---------- */
@@ -686,28 +774,29 @@
   async function replay(id) {
     const h = past.find(x => x.id === id);
     if (!h) return;
-    if (game && !game.done && game.history.length) {
+    if (wouldLose()) {
       const ok = await ask(
         t('ask.replay', { current: levelName(game.level), time: formatTime(game.elapsed) }),
         t('ask.replay.ok')
       );
       if (!ok) return;
     }
-    newGame(h.level, { puzzle: toCells(h.puzzle), solution: toCells(h.solution) });
+    newGame(h.level, { puzzle: toCells(h.puzzle), solution: toCells(h.solution) }, h.level === 'photo' ? photos.link(h.puzzle) : {});
   }
 
   /* ---------- Écrans et navigation ---------- */
 
   // L'historique du navigateur reste à deux niveaux : accueil, puis partie ou historique.
   // Le bouton retour (y compris celui d'Android) ramène donc toujours à l'accueil.
-  const HASH = { game: '#jeu', history: '#historique' };
+  const HASH = { game: '#jeu', history: '#historique', photos: '#photos', review: '#verifier' };
   const stateName = () => (history.state && history.state.s) || 'home';
 
   function showScreen(name, push = true) {
     if (name === 'game' && !game) name = 'home';
+    hideHintPanel();
     if (screen === 'game' && name !== 'game') { tick(); save(); }
     screen = name;
-    for (const s of ['home', 'game', 'history']) $('#' + s).hidden = s !== name;
+    for (const s of ['home', 'game', 'history', 'photos', 'review']) $('#' + s).hidden = s !== name;
     if (push && name !== 'home' && stateName() !== name) {
       if (stateName() === 'home') history.pushState({ s: name }, '', HASH[name]);
       else history.replaceState({ s: name }, '', HASH[name]);
@@ -715,6 +804,7 @@
     if (name === 'game') lastTick = performance.now();
     if (name === 'home') renderHome();
     if (name === 'history') renderHistory();
+    if (name === 'photos') photos.render();
     window.scrollTo(0, 0);
   }
 
@@ -781,7 +871,8 @@
     if (k) input(Number(k.dataset.d));
   });
 
-  $('#undo').addEventListener('click', undo);
+  $('#undo').addEventListener('click', () => { hideHintPanel(); undo(); });
+  $('#hint-close').addEventListener('click', hideHintPanel);
   $('#erase').addEventListener('click', erase);
   $('#hint').addEventListener('click', askHint);
   $('#notes').addEventListener('click', () => { notesMode = !notesMode; render(); });
@@ -801,13 +892,14 @@
     if (btn) replay(btn.dataset.replay);
   });
   $('#resume').addEventListener('click', openGame);
-  $('#more').addEventListener('click', () => { $('#more-sheet').returnValue = ''; $('#more-sheet').showModal(); });
+  $('#more').addEventListener('click', () => {
+    $('#menu-new').hidden = !!game && game.level === 'photo'; $('#more-sheet').returnValue = ''; $('#more-sheet').showModal(); });
 
   $('#level-list').addEventListener('click', async e => {
     const btn = e.target.closest('.level');
     if (!btn) return;
     const level = btn.dataset.level;
-    if (game && !game.done && game.history.length) {
+    if (wouldLose()) {
       const ok = await ask(
         t('ask.newLevel', { level: levelName(level), current: levelName(game.level), time: formatTime(game.elapsed) }),
         t('newPuzzle')
@@ -829,13 +921,14 @@
 
   $('#lost').addEventListener('close', () => {
     const action = $('#lost').returnValue;
-    if (action === 'retry') newGame(game.level, { puzzle: game.puzzle, solution: game.solution });
+    if (action === 'retry') newGame(game.level, { puzzle: game.puzzle, solution: game.solution }, game.scan ? { scan: game.scan } : {});
     else if (action === 'menu') goHome();
   });
 
   $('#win').addEventListener('close', () => {
     const action = $('#win').returnValue;
-    if (action === 'again') startLevel(game.level);
+    if (action === 'again' && game.level === 'photo') showScreen('photos');
+    else if (action === 'again') startLevel(game.level);
     else if (action === 'menu') goHome();
   });
 
@@ -864,11 +957,12 @@
     $('[data-setting="errorLimit"]').disabled = !settings.showErrors;
     document.documentElement.classList.toggle('hand-digits', settings.handDigits);
     if (el.name === 'theme') { settings.theme = el.value; applyTheme(); }
-    if (el.name === 'lang') { settings.lang = el.value; applyLanguage(); }
+    if (el.name === 'lang') { settings.lang = el.value; applyLanguage(); if (hintShown) showHintPanel(hintShown); }
     store.set(KEYS.settings, settings);
     render();
     if (screen === 'home') renderHome();
     if (screen === 'history') renderHistory();
+    if (screen === 'photos') photos.render();
   });
 
   // Clavier (ordinateur, tablette avec clavier)
@@ -882,7 +976,7 @@
     if (/^[1-9]$/.test(k)) { input(Number(k)); e.preventDefault(); return; }
     if (k === 'Backspace' || k === 'Delete' || k === '0') { erase(); e.preventDefault(); return; }
     if (k === 'n' || k === 'N') { notesMode = !notesMode; render(); return; }
-    if (k === 'Escape') { selected = -1; render(); return; }
+    if (k === 'Escape') { if (hintShown) hideHintPanel(); else { selected = -1; render(); } return; }
     const moves = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 };
     if (k in moves && !paused) {
       e.preventDefault();
@@ -900,6 +994,14 @@
   });
 
   /* ---------- Démarrage ---------- */
+
+  // js/photos.js uses these, and answers with what the game needs from the photographed puzzles.
+  const photos = window.SudokuPhotos({
+    $, E, t, ask, toast, store, settings, toCells, wouldLose, newGame, showScreen, goHome,
+    current: () => game,
+    forget: () => { game = null; save(); },
+    levelName, formatTime, dateFormat: () => dateFormat,
+  });
 
   applyLanguage();
   applyTheme();

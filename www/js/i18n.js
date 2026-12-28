@@ -1,6 +1,106 @@
 // Textes de l'interface. Une valeur peut être une fonction quand le texte dépend de variables.
+
+// Unités de la grille : 0–8 lignes, 9–17 colonnes, 18–26 blocs. Cases : 0–80, ligne par ligne.
+const HINT_FR = (() => {
+  const BOX = ['en haut à gauche', 'du haut', 'en haut à droite', 'de gauche', 'du centre', 'de droite',
+    'en bas à gauche', 'du bas', 'en bas à droite'];
+  const kind = u => (u < 9 ? 'row' : u < 18 ? 'col' : 'box');
+  const unit = u => (u < 9 ? `la ligne ${u + 1}` : u < 18 ? `la colonne ${u - 8}` : `le bloc ${BOX[u - 18]}`);
+  const thisUnit = u => ({ row: 'cette ligne', col: 'cette colonne', box: 'ce bloc' })[kind(u)];
+  const and = list => (list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' et ' + list[list.length - 1]);
+  const theDigits = ds => and(ds.map(d => `le ${d}`));
+  const lc = i => `L${Math.floor(i / 9) + 1} C${(i % 9) + 1}`;
+  const at = i => `ligne ${Math.floor(i / 9) + 1}, colonne ${(i % 9) + 1}`;
+  // Cases d'une unité, décrites par ce qui les distingue dans cette unité.
+  const cells = (u, list) => {
+    if (kind(u) === 'row') return 'colonnes ' + and(list.map(i => (i % 9) + 1));
+    if (kind(u) === 'col') return 'lignes ' + and(list.map(i => Math.floor(i / 9) + 1));
+    return and(list.map(i => `L${Math.floor(i / 9) + 1} C${(i % 9) + 1}`));
+  };
+  return {
+    title: h => `Indice : ${h.digit} en ${at(h.cell)}`,
+    wrong: h => `Le ${h.wrong} écrit en ${at(h.cell)} est faux. La bonne réponse est ${h.digit}.`,
+    notPreferred: 'La case choisie ne se déduit pas encore simplement. En voici une qui se déduit.',
+    fallback: 'Cette grille est l\'une des plus dures au monde : à ce stade, le raisonnement qui mène à un chiffre est trop long pour tenir ici. Voici directement le chiffre de cette case.',
+    because: (h, list) => `Regardez ${list.length > 1 ? `les ${h.digit} encadrés` : `le ${h.digit} encadré`} (${and(list.map(lc))}).`,
+    lastCell: h => `C'est la dernière case vide de ${unit(h.single.unit)} : il n'y manque que le ${h.digit}.`,
+    hidden: h => ({
+      box: `Dans ${unit(h.single.unit)}, le ${h.digit} ne peut aller qu'ici : chaque autre case vide de ce bloc voit déjà un ${h.digit} sur sa ligne ou sa colonne.`,
+      row: `Dans ${unit(h.single.unit)}, le ${h.digit} ne peut aller qu'ici : chaque autre case vide de cette ligne voit déjà un ${h.digit} dans sa colonne ou son bloc.`,
+      col: `Dans ${unit(h.single.unit)}, le ${h.digit} ne peut aller qu'ici : chaque autre case vide de cette colonne voit déjà un ${h.digit} dans sa ligne ou son bloc.`,
+    })[kind(h.single.unit)],
+    naked: h => `La ligne, la colonne et le bloc de cette case contiennent déjà tous les chiffres sauf le ${h.digit} : c'est le seul possible.`,
+    afterHidden: h => `Résultat : dans ${unit(h.single.unit)}, le ${h.digit} ne peut plus aller qu'ici.`,
+    afterNaked: h => `Résultat : il ne reste plus que le ${h.digit} possible dans cette case.`,
+    step: s => ({
+      pointing: () => `Dans ${unit(s.box)}, le ${s.digit} ne peut être que sur ${unit(s.unit)}. On peut donc retirer le ${s.digit} du reste de ${unit(s.unit)}.`,
+      claiming: () => `Dans ${unit(s.unit)}, le ${s.digit} ne peut être que dans ${unit(s.box)}. On peut donc retirer le ${s.digit} des autres cases de ce bloc.`,
+      nakedPair: () => `Paire nue : dans ${unit(s.unit)}, deux cases (${cells(s.unit, s.cells)}) ne peuvent contenir que ${theDigits(s.digits)}. Ces deux chiffres leur sont réservés : on les retire des autres cases de ${thisUnit(s.unit)}.`,
+      nakedTriple: () => `Triplet nu : dans ${unit(s.unit)}, trois cases (${cells(s.unit, s.cells)}) ne peuvent contenir que ${theDigits(s.digits)}. Ces trois chiffres leur sont réservés : on les retire des autres cases de ${thisUnit(s.unit)}.`,
+      hiddenPair: () => `Paire cachée : dans ${unit(s.unit)}, ${theDigits(s.digits)} ne peuvent aller que dans deux cases (${cells(s.unit, s.cells)}). Ces deux cases ne peuvent donc rien contenir d'autre.`,
+      xWing: () => `X-Wing sur le ${s.digit} : dans ${unit(s.lines[0])} et ${unit(s.lines[1])}, le ${s.digit} ne peut être qu'à deux endroits, alignés sur ${unit(s.covers[0])} et ${unit(s.covers[1])}. On peut donc retirer le ${s.digit} du reste de ces deux ${kind(s.covers[0]) === 'col' ? 'colonnes' : 'lignes'}.`,
+      hiddenTriple: () => `Triplet caché : dans ${unit(s.unit)}, ${theDigits(s.digits)} ne peuvent aller que dans trois cases (${cells(s.unit, s.cells)}). Ces trois cases ne peuvent donc rien contenir d'autre.`,
+      yWing: () => `Y-Wing : la case ${lc(s.pivot)} contient ${s.digits.join(' ou ')}. Dans les deux cas, l'une des cases ${s.wings.map(lc).join(' et ')} devient un ${s.digit}. Une case qui voit ces deux-là ne peut donc pas être un ${s.digit}.`,
+      swordfish: () => `Swordfish sur le ${s.digit} : dans ${and(s.lines.map(unit))}, le ${s.digit} n'a de place que sur ${and(s.covers.map(unit))}. On peut donc retirer le ${s.digit} du reste de ces trois ${kind(s.covers[0]) === 'col' ? 'colonnes' : 'lignes'}.`,
+      contradiction: () => `Supposons un ${s.digit} en ${lc(s.cell)}.` +
+        (s.trace.length ? ` Cela force ${and(s.trace.map(p => `le ${p.digit} en ${lc(p.cell)}`))}.` : '') +
+        ('unit' in s.dead ? ` Alors le ${s.dead.digit} n'a plus aucune place dans ${unit(s.dead.unit)}` : ` Alors plus aucun chiffre n'est possible en ${lc(s.dead.cell)}`) +
+        ` : c'est impossible. Il n'y a donc pas de ${s.digit} en ${lc(s.cell)}.`,
+    })[s.kind](),
+  };
+})();
+
+const HINT_EN = (() => {
+  const BOX = ['top-left', 'top', 'top-right', 'left', 'centre', 'right', 'bottom-left', 'bottom', 'bottom-right'];
+  const kind = u => (u < 9 ? 'row' : u < 18 ? 'col' : 'box');
+  const unit = u => (u < 9 ? `row ${u + 1}` : u < 18 ? `column ${u - 8}` : `the ${BOX[u - 18]} box`);
+  const thisUnit = u => ({ row: 'this row', col: 'this column', box: 'this box' })[kind(u)];
+  const and = list => (list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1]);
+  const lc = i => `R${Math.floor(i / 9) + 1}C${(i % 9) + 1}`;
+  const at = i => `row ${Math.floor(i / 9) + 1}, column ${(i % 9) + 1}`;
+  const cells = (u, list) => {
+    if (kind(u) === 'row') return 'columns ' + and(list.map(i => (i % 9) + 1));
+    if (kind(u) === 'col') return 'rows ' + and(list.map(i => Math.floor(i / 9) + 1));
+    return and(list.map(i => `R${Math.floor(i / 9) + 1}C${(i % 9) + 1}`));
+  };
+  return {
+    title: h => `Hint: ${h.digit} at ${at(h.cell)}`,
+    wrong: h => `The ${h.wrong} written at ${at(h.cell)} is wrong. The right answer is ${h.digit}.`,
+    notPreferred: 'The selected cell cannot be deduced simply yet. Here is one that can.',
+    fallback: 'This is one of the hardest puzzles in the world: at this point, the reasoning that leads to a digit is too long to fit here. Here is the digit for this cell directly.',
+    because: (h, list) => `Look at the framed ${h.digit}${list.length > 1 ? 's' : ''} (${and(list.map(lc))}).`,
+    lastCell: h => `This is the last empty cell in ${unit(h.single.unit)}: only the ${h.digit} is missing.`,
+    hidden: h => ({
+      box: `In ${unit(h.single.unit)}, the ${h.digit} can only go here: every other empty cell of this box already sees a ${h.digit} in its row or column.`,
+      row: `In ${unit(h.single.unit)}, the ${h.digit} can only go here: every other empty cell of this row already sees a ${h.digit} in its column or box.`,
+      col: `In ${unit(h.single.unit)}, the ${h.digit} can only go here: every other empty cell of this column already sees a ${h.digit} in its row or box.`,
+    })[kind(h.single.unit)],
+    naked: h => `The row, column and box of this cell already contain every digit except ${h.digit}: it is the only one possible.`,
+    afterHidden: h => `Result: in ${unit(h.single.unit)}, the ${h.digit} can now only go here.`,
+    afterNaked: h => `Result: only the ${h.digit} is left possible in this cell.`,
+    step: s => ({
+      pointing: () => `In ${unit(s.box)}, the ${s.digit} can only be in ${unit(s.unit)}. So the ${s.digit} can be removed from the rest of ${unit(s.unit)}.`,
+      claiming: () => `In ${unit(s.unit)}, the ${s.digit} can only be in ${unit(s.box)}. So the ${s.digit} can be removed from the other cells of that box.`,
+      nakedPair: () => `Naked pair: in ${unit(s.unit)}, two cells (${cells(s.unit, s.cells)}) can only hold ${and(s.digits)}. Those two digits are taken: remove them from the other cells of ${thisUnit(s.unit)}.`,
+      nakedTriple: () => `Naked triple: in ${unit(s.unit)}, three cells (${cells(s.unit, s.cells)}) can only hold ${and(s.digits)}. Those three digits are taken: remove them from the other cells of ${thisUnit(s.unit)}.`,
+      hiddenPair: () => `Hidden pair: in ${unit(s.unit)}, ${and(s.digits)} can only go in two cells (${cells(s.unit, s.cells)}). So those two cells cannot hold anything else.`,
+      xWing: () => `X-Wing on ${s.digit}: in ${unit(s.lines[0])} and ${unit(s.lines[1])}, the ${s.digit} has only two places, lined up on ${unit(s.covers[0])} and ${unit(s.covers[1])}. So the ${s.digit} can be removed from the rest of those two ${kind(s.covers[0]) === 'col' ? 'columns' : 'rows'}.`,
+      hiddenTriple: () => `Hidden triple: in ${unit(s.unit)}, ${and(s.digits)} can only go in three cells (${cells(s.unit, s.cells)}). So those three cells cannot hold anything else.`,
+      yWing: () => `Y-Wing: cell ${lc(s.pivot)} is ${s.digits.join(' or ')}. Either way, one of the cells ${s.wings.map(lc).join(' and ')} becomes a ${s.digit}. So a cell that sees both of them cannot be a ${s.digit}.`,
+      swordfish: () => `Swordfish on ${s.digit}: in ${and(s.lines.map(unit))}, the ${s.digit} only fits in ${and(s.covers.map(unit))}. So the ${s.digit} can be removed from the rest of those three ${kind(s.covers[0]) === 'col' ? 'columns' : 'rows'}.`,
+      contradiction: () => `Suppose ${lc(s.cell)} is a ${s.digit}.` +
+        (s.trace.length ? ` That forces ${and(s.trace.map(p => `${p.digit} at ${lc(p.cell)}`))}.` : '') +
+        ('unit' in s.dead ? ` Then the ${s.dead.digit} has no place left in ${unit(s.dead.unit)}` : ` Then no digit is left for ${lc(s.dead.cell)}`) +
+        `: impossible. So ${lc(s.cell)} is not a ${s.digit}.`,
+    })[s.kind](),
+  };
+})();
+
 window.I18N = {
   fr: {
+    explain: HINT_FR,
+    'hint.ok': 'Compris',
+    'hint.label': 'Explication de l\'indice',
     // Accueil
     settings: 'Réglages',
     resume: 'Reprendre la partie',
@@ -20,10 +120,10 @@ window.I18N = {
     'level.diabolique': 'Diabolique',
     'level.impossible': 'Impossible',
     'level.facile.desc': 'Beaucoup de chiffres donnés, logique directe.',
-    'level.moyen.desc': 'Moins de chiffres, sans technique avancée.',
+    'level.moyen.desc': 'Moins de chiffres : il faut croiser lignes, colonnes et blocs.',
     'level.difficile.desc': 'Demande des alignements et des paires.',
-    'level.expert.desc': 'X-Wing, Y-Wing, triplets cachés.',
-    'level.diabolique.desc': 'Résiste même aux chaînes logiques.',
+    'level.expert.desc': 'X-Wing, Y-Wing, Swordfish, triplets cachés.',
+    'level.diabolique.desc': 'De longues chaînes logiques, mais jamais besoin de deviner.',
     'level.impossible.desc': 'Variantes des grilles réputées les plus dures au monde.',
 
     // Historique
@@ -72,7 +172,7 @@ window.I18N = {
     'toast.lost': 'Partie perdue : rejouez-la depuis le menu ⋯.',
     'toast.hintUsed': 'Vous avez déjà utilisé votre aide pour cette grille.',
     'toast.fullWrong': 'La grille est remplie, mais certains chiffres sont faux.',
-    'ask.hint': 'Utiliser votre aide ? Vous n\'en avez qu\'une par partie, et une partie avec aide ne compte pas pour les records.',
+    'ask.hint': 'Utiliser votre aide ? Vous aurez une case, son chiffre et la façon de le trouver. Vous n\'en avez qu\'une par partie, et une partie avec aide ne compte pas pour les records.',
     'ask.hint.ok': 'Utiliser l\'aide',
     'ask.newLevel': v => `Commencer une grille du niveau ${v.level} ? La partie en cours (${v.current}, ${v.time}) sera abandonnée.`,
     'ask.replay': v => `Rejouer cette grille ? La partie en cours (${v.current}, ${v.time}) sera abandonnée.`,
@@ -112,15 +212,60 @@ window.I18N = {
     'lost.text': 'Trois erreurs : cette grille est perdue. Elle vous attend dans « À retenter » pour une revanche.',
     'lost.retry': 'Rejouer la grille',
     'win.title': 'Bravo !',
+    'win.photo': v => `Grille photographiée terminée en ${v.time}.`,
     'win.text': v => `Grille du niveau ${v.level} terminée en ${v.time}.`,
     'win.newRecord': 'Nouveau record pour ce niveau.',
     'win.firstRecord': 'Premier record pour ce niveau.',
     'win.note': 'Partie avec erreur ou aide : elle ne compte pas pour les records.',
     time: 'Temps',
     loading: 'Préparation de la grille',
+
+    // Photographed puzzles
+    photosLink: 'Sudokus en photo',
+    'level.photo': 'Photo',
+    'photos.intro': 'Photographiez une grille de journal ou de cahier, vide ou déjà commencée. Elle est lue et gardée sur votre appareil.',
+    'photos.take': 'Photographier',
+    'photos.choose': 'Choisir une image',
+    'photos.saved': 'Grilles enregistrées',
+    'photos.empty': 'Aucune grille pour l\'instant.',
+    'photos.count': n => `${n} grille${n > 1 ? 's' : ''}`,
+    'photos.left': n => (n ? `${n} case${n > 1 ? 's' : ''} à remplir` : 'grille remplie'),
+    'photos.play': 'Jouer',
+    'photos.continue': 'Continuer',
+    'photos.delete': 'Supprimer cette grille',
+    'photos.delete.ask': 'Supprimer cette grille de votre appareil ?',
+    'photos.delete.ok': 'Supprimer',
+    'photos.replay.ask': 'Cette grille est terminée. La rejouer depuis les chiffres imprimés ?',
+    'photos.reading': 'Lecture de la photo',
+    'photos.noImage': 'Cette image ne peut pas être ouverte.',
+    'photos.noGrid': 'Aucune grille trouvée. Cadrez la grille entière, bien à plat et nette.',
+    'photos.known': 'Cette grille était déjà enregistrée : elle a été mise à jour.',
+    'photos.savedToast': 'Grille enregistrée.',
+    'photos.doneToast': 'Grille enregistrée. Bravo, elle est déjà terminée sans erreur !',
+    'photos.full': 'Mémoire pleine : supprimez une grille avant d\'en ajouter une.',
+    'review.title': 'Vérifier la grille',
+    'review.discard': 'Abandonner cette photo',
+    'review.discard.ask': 'Abandonner cette photo sans l\'enregistrer ?',
+    'review.discard.ok': 'Abandonner',
+    'review.photo': 'Photo de la grille redressée',
+    'review.kind': 'Origine du chiffre',
+    'review.given': 'Imprimé',
+    'review.written': 'Écrit à la main',
+    'review.erase': 'Vider la case',
+    'review.save': 'Enregistrer',
+    'review.doubt': 'à vérifier',
+    'review.ok': 'Grille valide : elle a une seule solution.',
+    'review.check': n => (n > 1 ? ` Vérifiez les ${n} cases rayées.` : ' Vérifiez la case rayée.'),
+    'review.none': 'Aucune solution : un chiffre imprimé est mal lu. Comparez avec la photo et corrigez.',
+    'review.clash': 'Un même chiffre imprimé apparaît deux fois dans une ligne, une colonne ou un bloc : corrigez les cases en rouge.',
+    'review.many': 'Plusieurs solutions : il manque un chiffre imprimé, ou un chiffre imprimé est compté comme écrit à la main.',
+    'review.wrong': n => (n > 1 ? ` ${n} chiffres écrits à la main sont faux.` : ' Un chiffre écrit à la main est faux.'),
   },
 
   en: {
+    explain: HINT_EN,
+    'hint.ok': 'Got it',
+    'hint.label': 'Hint explanation',
     settings: 'Settings',
     resume: 'Resume game',
     newGame: 'New game',
@@ -138,10 +283,10 @@ window.I18N = {
     'level.diabolique': 'Fiendish',
     'level.impossible': 'Impossible',
     'level.facile.desc': 'Lots of given digits, straightforward logic.',
-    'level.moyen.desc': 'Fewer digits, no advanced techniques.',
+    'level.moyen.desc': 'Fewer digits: cross-check rows, columns and boxes.',
     'level.difficile.desc': 'Needs pointing and pair techniques.',
-    'level.expert.desc': 'X-Wing, Y-Wing, hidden triples.',
-    'level.diabolique.desc': 'Resists even logic chains.',
+    'level.expert.desc': 'X-Wing, Y-Wing, Swordfish, hidden triples.',
+    'level.diabolique.desc': 'Long logic chains, but never any guessing.',
     'level.impossible.desc': 'Variants of the world\'s hardest-rated puzzles.',
 
     history: 'History',
@@ -188,7 +333,7 @@ window.I18N = {
     'toast.lost': 'Game lost: replay it from the ⋯ menu.',
     'toast.hintUsed': 'You have already used your hint for this puzzle.',
     'toast.fullWrong': 'The grid is full, but some digits are wrong.',
-    'ask.hint': 'Use your hint? You only get one per game, and a game with a hint does not count toward records.',
+    'ask.hint': 'Use your hint? You will get a cell, its digit and how to find it. You only get one per game, and a game with a hint does not count toward records.',
     'ask.hint.ok': 'Use hint',
     'ask.newLevel': v => `Start a ${v.level} puzzle? Your current game (${v.current}, ${v.time}) will be abandoned.`,
     'ask.replay': v => `Replay this puzzle? Your current game (${v.current}, ${v.time}) will be abandoned.`,
@@ -226,11 +371,53 @@ window.I18N = {
     'lost.text': 'Three mistakes: this puzzle is lost. It is waiting for you in “To retry” for a rematch.',
     'lost.retry': 'Replay puzzle',
     'win.title': 'Well done!',
+    'win.photo': v => `Photographed puzzle solved in ${v.time}.`,
     'win.text': v => `${v.level} puzzle solved in ${v.time}.`,
     'win.newRecord': 'New record for this level.',
     'win.firstRecord': 'First record for this level.',
     'win.note': 'Game with a mistake or a hint: it does not count toward records.',
     time: 'Time',
     loading: 'Preparing the puzzle',
+
+    // Photographed puzzles
+    photosLink: 'Photographed puzzles',
+    'level.photo': 'Photo',
+    'photos.intro': 'Take a picture of a puzzle from a newspaper or a book, empty or already started. It is read and kept on your device.',
+    'photos.take': 'Take a photo',
+    'photos.choose': 'Choose an image',
+    'photos.saved': 'Saved puzzles',
+    'photos.empty': 'No puzzles yet.',
+    'photos.count': n => `${n} puzzle${n > 1 ? 's' : ''}`,
+    'photos.left': n => (n ? `${n} cell${n > 1 ? 's' : ''} to fill` : 'grid is full'),
+    'photos.play': 'Play',
+    'photos.continue': 'Continue',
+    'photos.delete': 'Delete this puzzle',
+    'photos.delete.ask': 'Delete this puzzle from your device?',
+    'photos.delete.ok': 'Delete',
+    'photos.replay.ask': 'This puzzle is finished. Play it again from the printed digits?',
+    'photos.reading': 'Reading the photo',
+    'photos.noImage': 'This image cannot be opened.',
+    'photos.noGrid': 'No grid found. Frame the whole grid, flat and in focus.',
+    'photos.known': 'This puzzle was already saved: it has been updated.',
+    'photos.savedToast': 'Puzzle saved.',
+    'photos.doneToast': 'Puzzle saved. Well done, it is already solved with no mistake!',
+    'photos.full': 'Storage is full: delete a puzzle before adding one.',
+    'review.title': 'Check the grid',
+    'review.discard': 'Discard this photo',
+    'review.discard.ask': 'Discard this photo without saving it?',
+    'review.discard.ok': 'Discard',
+    'review.photo': 'Straightened photo of the grid',
+    'review.kind': 'Where the digit comes from',
+    'review.given': 'Printed',
+    'review.written': 'Handwritten',
+    'review.erase': 'Empty the cell',
+    'review.save': 'Save',
+    'review.doubt': 'to check',
+    'review.ok': 'Valid puzzle: it has exactly one solution.',
+    'review.check': n => (n > 1 ? ` Check the ${n} striped cells.` : ' Check the striped cell.'),
+    'review.none': 'No solution: a printed digit was misread. Compare with the photo and correct it.',
+    'review.clash': 'The same printed digit shows up twice in a row, column or box: correct the red cells.',
+    'review.many': 'Several solutions: a printed digit is missing, or one is marked as handwritten.',
+    'review.wrong': n => (n > 1 ? ` ${n} handwritten digits are wrong.` : ' One handwritten digit is wrong.'),
   },
 };
