@@ -839,10 +839,137 @@
     return best;
   }
 
+  /* ---------- Finding the wrong digits of a grid ---------- */
+
+  // Can the grid be completed? true, false, or null when `most` steps were not enough to tell. Besides the cell with
+  // the fewest digits it looks at the digit with the fewest places, which exposes a contradiction much sooner.
+  function feasible(cells, most) {
+    const g = cells.slice(), used = new Uint16Array(27);
+    for (let i = 0; i < 81; i++) {
+      if (!g[i]) continue;
+      const b = bit(g[i]);
+      if ((used[ROW[i]] | used[9 + COL[i]] | used[18 + BOX[i]]) & b) return false;
+      used[ROW[i]] |= b; used[9 + COL[i]] |= b; used[18 + BOX[i]] |= b;
+    }
+    const open = i => (g[i] ? 0 : ALL & ~(used[ROW[i]] | used[9 + COL[i]] | used[18 + BOX[i]]));
+    let steps = 0;
+    function rec() {
+      if (++steps > most) return null;
+      let moves = null, fewest = 10;
+      for (let i = 0; i < 81 && fewest > 1; i++) {
+        if (g[i]) continue;
+        const m = open(i);
+        if (POP[m] < fewest) { fewest = POP[m]; moves = digitsOf(m).map(d => [i, d]); }
+      }
+      if (!moves) return true;
+      for (let u = 0; u < 27 && fewest > 1; u++) for (let d = 1; d <= 9 && fewest > 1; d++) {
+        if (used[u] & bit(d)) continue;
+        const places = UNITS[u].filter(i => open(i) & bit(d));
+        if (places.length < fewest) { fewest = places.length; moves = places.map(i => [i, d]); }
+      }
+      for (const [i, d] of moves) {
+        const b = bit(d), units = [ROW[i], 9 + COL[i], 18 + BOX[i]];
+        g[i] = d;
+        for (const u of units) used[u] |= b;
+        const end = rec();
+        if (end !== false) return end;
+        g[i] = 0;
+        for (const u of units) used[u] &= ~b;
+      }
+      return false;
+    }
+    return rec();
+  }
+
+  // `givens` has no solution: which digits are to blame? Looks for small groups of digits whose removal makes the
+  // grid solvable again. A group must hit every contradiction, so only the digits of one contradiction need to be
+  // tried at each step. `written` (digits the player found, 0 elsewhere) tells the groups apart: the best one rejects
+  // the fewest digits in all, its own and the written ones that no longer fit.
+  // Returns { cells, count, sure }. When sure, `cells` are the digits to remove: one group rejects no written digit
+  // and at least two fewer than any other, or is the only one. Otherwise they are the suspects, `count` of which are
+  // wrong or more. `cells` is empty when nothing is wrong or when the search took too long.
+  function culprits(givens, written = [], { most = 4, budgetMs = 1200 } = {}) {
+    const limit = Date.now() + budgetMs, g = givens.slice();
+    let late = false;
+    const solvable = () => {
+      const answer = feasible(g, 3000);
+      if (answer === null || Date.now() > limit) late = true;
+      return answer !== false;
+    };
+    if (solvable()) return { cells: [], count: 0, sure: false };
+
+    // Digits that contradict each other, none of them being superfluous.
+    function contradiction() {
+      for (let i = 0; i < 81; i++) if (g[i]) for (const p of PEERS[i]) if (g[p] === g[i]) return [i, p];
+      const kept = g.slice(), core = [];
+      for (let i = 0; i < 81; i++) {
+        if (!g[i]) continue;
+        g[i] = 0;
+        // When it is too long to tell, the digit stays: the contradiction is only a little larger than needed.
+        if (feasible(g, 60) !== false) { g[i] = kept[i]; core.push(i); }
+      }
+      for (let i = 0; i < 81; i++) g[i] = kept[i];
+      return core;
+    }
+
+    const rejected = group => {
+      const p = givens.slice();
+      let n = group.length;
+      for (const i of group) p[i] = 0;
+      for (let i = 0; i < 81; i++) {
+        if (!written[i] || p[i]) continue;
+        p[i] = written[i];
+        if (feasible(p, 1000) === false) { p[i] = 0; n++; }
+      }
+      return n;
+    };
+
+    const found = new Map(), seen = new Set();
+    let least = Infinity;
+    function remove(group, left) {
+      const key = group.slice().sort((a, b) => a - b).join();
+      if (late || seen.has(key)) return;
+      seen.add(key);
+      if (group.length && solvable()) {
+        if (late || found.has(key)) return;
+        const cost = rejected(group);
+        least = Math.min(least, cost);
+        found.set(key, { group: group.slice().sort((a, b) => a - b), cost });
+        return;
+      }
+      if (!left) return;
+      for (const i of contradiction()) {
+        const d = g[i];
+        g[i] = 0;
+        remove([...group, i], left - 1);
+        g[i] = d;
+      }
+    }
+    // A larger group is worth trying only while it could still reject fewer digits.
+    for (let size = 1; size <= most && size < least && !late; size++) {
+      seen.clear();
+      remove([], size);
+    }
+    const ranked = [...found.values()].sort((a, b) => a.cost - b.cost), best = ranked[0];
+    if (!best) return { cells: [], count: 0, sure: false };
+    const sure = !late && best.cost === best.group.length && (ranked.length === 1 || ranked[1].cost >= best.cost + 2);
+    const suspects = sure ? [best] : ranked.filter(r => r.cost === best.cost);
+    const cells = [...new Set(suspects.flatMap(r => r.group))].sort((a, b) => a - b);
+    return { cells, count: Math.min(...suspects.map(r => r.group.length)), sure };
+  }
+
+  // `givens` has a solution, but it rejects several written digits. One misread printed digit may explain them all:
+  // returns the printed digits without which every written digit fits.
+  function misread(givens, written) {
+    const all = givens.map((d, i) => d || written[i]);
+    if (feasible(all, 3000) !== false) return [];
+    return [...all.keys()].filter(i => givens[i] && feasible(all.map((d, k) => (k === i ? 0 : d)), 3000));
+  }
+
   root.SudokuEngine = {
     ROW, COL, BOX, PEERS, UNITS,
     LEVELS: Object.keys(LEVELS),
-    generate, rate, solvedByBoxes, solve, countSolutions, disguise, HARDEST, explain,
+    generate, rate, solvedByBoxes, solve, countSolutions, disguise, HARDEST, explain, culprits, misread,
     countBits: m => POP[m & ALL],
   };
 })(typeof self !== 'undefined' ? self : globalThis);

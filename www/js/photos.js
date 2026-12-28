@@ -9,7 +9,7 @@ window.SudokuPhotos = app => {
 
   // { id, date, puzzle, solution, thumb, done, state: { values, notes, hinted, errors, hints, elapsed } }
   let scans = store.get(KEY, []);
-  let review = null; // the grid being checked: { givens, written, doubt, side, picture }
+  let review = null; // the grid being checked: { givens, written, doubt, side, picture, shown, before }
   let selected = -1;
 
   /* ---------- List ---------- */
@@ -188,9 +188,18 @@ window.SudokuPhotos = app => {
     renderReview();
   }
 
-  // What the printed digits are worth as a puzzle: { solutions, clash: cells that break the rules, solution }
+  // What the printed digits are worth as a puzzle: { solutions, clash: cells that break the rules, solution,
+  // blame: the digits to remove, or the suspects, when there is no solution,
+  // mistakes: written digits that the solution rejects, misread: printed digits that would explain all of them }
   function judge() {
-    const { givens } = review;
+    const { givens, written } = review, verdict = weigh(givens), { solution } = verdict;
+    verdict.mistakes = solution ? [...written.keys()].filter(i => written[i] && written[i] !== solution[i]) : [];
+    verdict.misread = verdict.mistakes.length > 1 ? E.misread(givens, written) : [];
+    verdict.blame = verdict.solutions ? null : E.culprits(givens, written);
+    return verdict;
+  }
+
+  function weigh(givens) {
     const clash = new Set();
     givens.forEach((d, i) => { if (d) for (const p of E.PEERS[i]) if (givens[p] === d) clash.add(i); });
     if (clash.size) return { solutions: 0, clash };
@@ -201,29 +210,43 @@ window.SudokuPhotos = app => {
 
   function renderReview() {
     const { givens, written, doubt } = review;
-    const verdict = review.verdict = judge();
-    const wrong = i => !!verdict.solution && settings.showErrors && written[i] > 0 && written[i] !== verdict.solution[i];
+    const key = givens.join('') + written.join('');
+    if (review.key !== key) { review.verdict = judge(); review.key = key; } // selecting a cell changes nothing
+    const { verdict } = review, { blame, solution, mistakes } = verdict;
+    const shown = settings.showErrors || review.shown;
+    // Digits known to be wrong, and those among which the wrong one hides.
+    const wrong = new Set(blame ? (blame.sure ? blame.cells : []) : shown ? mistakes : []);
+    const suspect = new Set(blame ? (blame.sure ? [] : blame.cells.length ? blame.cells : verdict.clash) : shown ? verdict.misread : []);
+    review.wrong = [...wrong];
     cells.forEach(({ el, val }, i) => {
       const d = givens[i] || written[i];
       val.textContent = d || '';
       el.classList.toggle('given', givens[i] > 0);
       el.classList.toggle('user', written[i] > 0);
-      el.classList.toggle('wrong', verdict.clash.has(i) || wrong(i));
+      el.classList.toggle('wrong', wrong.has(i));
+      el.classList.toggle('suspect', suspect.has(i));
       el.classList.toggle('doubt', doubt[i]);
       el.classList.toggle('sel', i === selected);
       const state = d ? `${d}, ${t(givens[i] ? 'review.given' : 'review.written')}` : t('cell.empty');
-      el.setAttribute('aria-label', t('cell.aria', { row: E.ROW[i] + 1, col: E.COL[i] + 1, state: state + (doubt[i] ? ', ' + t('review.doubt') : '') }));
+      el.setAttribute('aria-label', t('cell.aria', { row: E.ROW[i] + 1, col: E.COL[i] + 1, state: state + (wrong.has(i) ? ', ' + t('review.toRemove') : suspect.has(i) ? ', ' + t('review.suspect') : '') + (doubt[i] ? ', ' + t('review.doubt') : '') }));
     });
     for (const k of pad.children) k.setAttribute('aria-label', t('key.write', k.dataset.d));
 
-    const doubts = doubt.filter(Boolean).length, wrongs = cells.filter((_, i) => wrong(i)).length;
+    const doubts = doubt.filter(Boolean).length;
     let text;
-    if (verdict.clash.size) text = t('review.clash');
+    if (blame && blame.sure) text = t('review.blame', wrong.size);
+    else if (blame && blame.cells.length) text = t('review.suspects', { count: blame.count, among: blame.cells.length });
+    else if (verdict.clash.size) text = t('review.clash');
     else if (verdict.solutions === 0) text = t('review.none');
     else if (verdict.solutions > 1) text = t('review.many');
-    else text = t('review.ok') + (wrongs ? t('review.wrong', wrongs) : '') + (doubts ? t('review.check', doubts) : '');
-    $('#review-status').textContent = text;
+    else text = (suspect.size ? '' : t('review.ok')) + (wrong.size ? t('review.wrong', wrong.size) : '') + (suspect.size ? t('review.misread', suspect.size) : '') + (doubts ? t('review.check', doubts) : '');
+    $('#review-status').textContent = text.trim();
     $('#review-status').classList.toggle('bad', verdict.solutions !== 1);
+    // One button, for what can be done now: remove the wrong digits, put them back, or look for them.
+    const fix = $('#review-fix');
+    fix.dataset.do = wrong.size ? 'remove' : review.before ? 'restore' : 'search';
+    fix.hidden = !wrong.size && !review.before && !(solution && !shown && written.some(Boolean));
+    fix.textContent = t(`review.fix.${fix.dataset.do}`, wrong.size);
     $('#review-save').disabled = verdict.solutions !== 1;
     $('#review-erase').disabled = selected < 0;
     if (selected >= 0 && (givens[selected] || written[selected])) {
@@ -244,8 +267,24 @@ window.SudokuPhotos = app => {
     review.givens[selected] = kind() === 'given' ? d : 0;
     review.written[selected] = kind() === 'written' ? d : 0;
     review.doubt[selected] = false;
+    review.before = null;
     renderReview();
   }
+
+  $('#review-fix').addEventListener('click', e => {
+    const what = e.currentTarget.dataset.do;
+    if (what === 'remove') {
+      const { givens, written, doubt, wrong } = review;
+      review.before = { givens: givens.slice(), written: written.slice(), doubt: doubt.slice() };
+      for (const i of wrong) { givens[i] = written[i] = 0; doubt[i] = false; }
+    } else if (what === 'restore') {
+      Object.assign(review, review.before, { before: null });
+    } else {
+      review.shown = true;
+      if (!review.verdict.mistakes.length) toast(t('review.noMistake'));
+    }
+    renderReview();
+  });
 
   board.addEventListener('click', e => {
     const el = e.target.closest('.cell');

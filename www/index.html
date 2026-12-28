@@ -133,7 +133,10 @@
     </header>
     <div class="review-top">
       <div class="review-photo"><canvas id="review-photo" width="432" height="432" role="img" data-i18n-aria="review.photo" aria-label="Photo de la grille redressée"></canvas><i id="review-mark" hidden></i></div>
-      <p id="review-status" role="status" aria-live="polite"></p>
+      <div class="review-verdict">
+        <p id="review-status" role="status" aria-live="polite"></p>
+        <button class="btn small" id="review-fix" hidden></button>
+      </div>
     </div>
     <div class="board-wrap"><div id="review-board" class="board" data-i18n-aria="board" aria-label="Grille de sudoku"></div></div>
     <div class="controls">

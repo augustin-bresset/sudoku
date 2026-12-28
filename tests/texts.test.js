@@ -13,6 +13,11 @@ assert.match(fr.explain.because({ digit: 6 }, [1, 80]), /les 6 encadrés \(L1 C2
 assert.match(en.explain.because({ digit: 6 }, [1]), /the framed 6 \(R1C2\)/);
 assert.match(en.explain.because({ digit: 6 }, [1, 80]), /the framed 6s \(R1C2 and R9C9\)/);
 
+for (const texts of [fr, en]) {
+  assert.notEqual(texts['review.suspects']({ count: 1, among: 1 }), texts['review.suspects']({ count: 1, among: 3 }));
+  assert.match(texts['review.suspects']({ count: 2, among: 3 }), / 2 /);
+}
+
 const kinds = new Set();
 for (let k = 0; k < 30; k++) {
   const g = E.generate(['expert', 'diabolique', 'impossible'][k % 3], 5000), values = g.puzzle.slice();

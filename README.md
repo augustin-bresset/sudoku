@@ -27,8 +27,9 @@ erreurs au stylo rouge. Gratuit, sans publicité, sans compte, sans accès à in
   l'absurde), en surlignant les cases concernées. Chaque explication part uniquement des chiffres justes déjà
   placés. Seuls quelques coups du niveau Impossible, aux démonstrations trop longues, restent sans explication.
 - **Sudokus en photo** : photographiez une grille de journal, vide ou commencée. L'app lit les chiffres
-  imprimés et ceux écrits à la main, vous laisse vérifier, puis garde la grille et votre avancement. Tout se
-  fait sur l'appareil, hors ligne.
+  imprimés et ceux écrits à la main, vous laisse vérifier, puis garde la grille et votre avancement. Si la
+  grille est fausse, elle désigne les chiffres à supprimer, ou les suspects quand plusieurs explications se valent.
+  Tout se fait sur l'appareil, hors ligne.
 - **Règles** : à la 3e erreur la partie est perdue (désactivable) ; une seule aide par partie,
   avec confirmation ; un record de vitesse ne compte que sur une partie gagnée sans erreur ni aide.
 - **Historique** : chaque partie gagnée, perdue ou abandonnée est gardée (date, temps, erreurs).
